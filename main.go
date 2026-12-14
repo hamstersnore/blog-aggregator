@@ -13,11 +13,33 @@ func main() {
 		fmt.Println(err)
 		os.Exit(100)
 	}
-	c.SetUser("hamstersnore")
-	c, err = config.Read()
+	s := state{}
+	s.config = &c
+
+	commands := commands{}
+	commands.content = make(map[string]func(*state, command) error)
+
+	commands.register("login", handlerLogin)
+
+	fmt.Println(os.Args)
+
+	if len(os.Args) < 2 {
+		fmt.Printf("Not enough atguments were provided: %d arguments provided", len(os.Args))
+		os.Exit(1)
+	}
+
+	command := command{
+		name:      os.Args[1],
+		arguments: os.Args[2:],
+	}
+
+	err = commands.run(&s, command)
 	if err != nil {
 		fmt.Println(err.Error())
-		os.Exit(100)
+		os.Exit(1)
 	}
-	fmt.Printf("%+v", c)
+}
+
+type state struct {
+	config *config.Config
 }
