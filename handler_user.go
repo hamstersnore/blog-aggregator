@@ -46,3 +46,7 @@ func handlerRegister(s *state, cmd command) error {
 	fmt.Printf("User registered: %+v", user)
 	return nil
 }
+
+func handlerReset(s *state, cmd command) error {
+	return s.db.DeleteAllUsers(context.Background())
+}
