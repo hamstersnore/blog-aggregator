@@ -1,10 +1,13 @@
 package main
 
 import (
+	"database/sql"
 	"fmt"
 	"os"
 
 	"github.com/hamstersnore/blog-aggregator/internal/config"
+	"github.com/hamstersnore/blog-aggregator/internal/database"
+	_ "github.com/lib/pq"
 )
 
 func main() {
@@ -13,13 +16,22 @@ func main() {
 		fmt.Println(err)
 		os.Exit(100)
 	}
+
+	dbURL := c.DbUrl
+	db, err := sql.Open("postgres", dbURL)
+	if err != nil {
+		fmt.Printf("Error opening database. Error: %s", err.Error())
+	}
+
 	s := state{}
 	s.config = &c
+	s.db = database.New(db)
 
 	commands := commands{}
 	commands.content = make(map[string]func(*state, command) error)
 
 	commands.register("login", handlerLogin)
+	commands.register("register", handlerRegister)
 
 	fmt.Println(os.Args)
 
@@ -42,4 +54,5 @@ func main() {
 
 type state struct {
 	config *config.Config
+	db     *database.Queries
 }
