@@ -50,3 +50,20 @@ func handlerRegister(s *state, cmd command) error {
 func handlerReset(s *state, cmd command) error {
 	return s.db.DeleteAllUsers(context.Background())
 }
+
+func handlerListUsers(s *state, cmd command) error {
+	users, err := s.db.ListAllUsers(context.Background())
+	if err != nil {
+		return err
+	}
+
+	for i := range users {
+		u := users[i]
+		name := u.Name
+		if s.config.CurrentUserName == name {
+			name += " (current)"
+		}
+		fmt.Printf("* %s\n", name)
+	}
+	return nil
+}

@@ -1,0 +1,116 @@
+package main
+
+import (
+	"context"
+	"encoding/xml"
+	"errors"
+	"fmt"
+	"html"
+	"io"
+	"net/http"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/hamstersnore/blog-aggregator/internal/constants"
+	"github.com/hamstersnore/blog-aggregator/internal/database"
+	"github.com/hamstersnore/blog-aggregator/internal/models"
+)
+
+func handlerAgg(s *state, cmd command) error {
+
+	return getFeedAndPrint(context.Background(), constants.URL_RSS_FEED)
+}
+
+func getFeedAndPrint(context context.Context, url string) error {
+	rss_feed, err := fetchFeed(context, constants.URL_RSS_FEED)
+	if err != nil {
+		return err
+	}
+	printFeed(rss_feed)
+	return nil
+}
+
+func printFeed(rss_feed *models.RSSFeed) {
+	fmt.Println(html.UnescapeString(rss_feed.Channel.Title))
+	fmt.Println(rss_feed.Channel.Link)
+	fmt.Println(html.UnescapeString(rss_feed.Channel.Description))
+	for i := range rss_feed.Channel.Item {
+		e := rss_feed.Channel.Item[i]
+		fmt.Printf("%v ---------------------------------------\n", e.PubDate)
+		fmt.Printf("[%s]\ncl", html.UnescapeString(e.Title))
+		fmt.Println(e.Link)
+		fmt.Println(html.UnescapeString(e.Description))
+		fmt.Println("*******************************************")
+	}
+}
+
+func fetchFeed(ctx context.Context, feedUrl string) (*models.RSSFeed, error) {
+	req, err := http.NewRequestWithContext(ctx, "GET", feedUrl, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Add("User-Agent", "gator")
+	client := &http.Client{}
+	res, err := client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	data, err := io.ReadAll(res.Body)
+	defer res.Body.Close()
+	if err != nil {
+		return nil, err
+	}
+	var rss_feed models.RSSFeed
+	if err := xml.Unmarshal(data, &rss_feed); err != nil {
+		return nil, err
+	}
+	return &rss_feed, nil
+}
+
+func handlerAddFeed(s *state, cmd command) error {
+	ctx := context.Background()
+	user, err := s.db.GetUser(ctx, s.config.CurrentUserName)
+	if err != nil {
+		return err
+	}
+
+	if len(cmd.arguments) != 2 {
+		return errors.New("Wrong number of arguments")
+	}
+
+	name := cmd.arguments[0]
+	url := cmd.arguments[1]
+	now := time.Now()
+
+	param := database.CreateFeedParams{
+		ID:        uuid.New(),
+		CreatedAt: now,
+		UpdatedAt: now,
+		Name:      name,
+		Url:       url,
+		UserID:    user.ID,
+	}
+	feed, err := s.db.CreateFeed(ctx, param)
+	if err != nil {
+		return err
+	}
+
+	fmt.Printf("%+v", feed)
+
+	return nil
+}
+
+func handlerFeeds(s *state, cmd command) error {
+	feeds, err := s.db.GetFeeds(context.Background())
+	if err != nil {
+		return err
+	}
+	for i := range feeds {
+		fmt.Println("-------------------------------------------------")
+		fmt.Printf("Name: %s\n", feeds[i].Name)
+		fmt.Printf("URL: %s\n", feeds[i].Url)
+		fmt.Printf("Creator: %s\n", feeds[i].Username)
+		fmt.Println("-------------------------------------------------")
+	}
+	return nil
+}
