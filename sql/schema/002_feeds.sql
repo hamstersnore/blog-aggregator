@@ -5,7 +5,7 @@ CREATE TABLE feeds (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     name TEXT NOT NULL,
     url TEXT NOT NULL UNIQUE,
-    user_id UUID NOT NULL REFERENCES users ON DELETE CASCADE
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE
 );
 
 -- +goose Down

@@ -97,6 +97,11 @@ func handlerAddFeed(s *state, cmd command) error {
 
 	fmt.Printf("%+v", feed)
 
+	new_command := command{
+		name:      "follow",
+		arguments: []string{url},
+	}
+	return handlerFollow(s, new_command)
 	return nil
 }
 
@@ -111,6 +116,55 @@ func handlerFeeds(s *state, cmd command) error {
 		fmt.Printf("URL: %s\n", feeds[i].Url)
 		fmt.Printf("Creator: %s\n", feeds[i].Username)
 		fmt.Println("-------------------------------------------------")
+	}
+	return nil
+}
+
+func handlerFollow(s *state, cmd command) error {
+	url := cmd.arguments[0]
+	ctx := context.Background()
+	user, err := s.db.GetUser(ctx, s.config.CurrentUserName)
+	if err != nil {
+		return err
+	}
+	feed, err := s.db.GetFeedByUrl(ctx, url)
+	if err != nil {
+		return err
+	}
+	now := time.Now()
+	param := database.CreateFeedFollowParams{
+		ID:        uuid.New(),
+		CreatedAt: now,
+		UpdatedAt: now,
+		UserID:    user.ID,
+		FeedID:    feed.ID,
+	}
+	result, err := s.db.CreateFeedFollow(context.Background(), param)
+	if err != nil {
+		return err
+	}
+	if len(result) > 1 {
+		return errors.New("Invalid result on creation")
+	}
+	fmt.Printf("Feed name: %s\n", result[0].FeedName)
+	fmt.Printf("Logged in user: %s\n", result[0].UserName)
+	return nil
+}
+
+func handlerFollowing(s *state, cmd command) error {
+	user, err := s.db.GetUser(context.Background(), s.config.CurrentUserName)
+	if err != nil {
+		return err
+	}
+	result, err := s.db.GetFeedFollowsForUSer(context.Background(), user.ID)
+	if err != nil {
+		return err
+	}
+
+	fmt.Println("Feeds:")
+	for i := range result {
+		e := result[i]
+		fmt.Printf("- %s\n", e.FeedName)
 	}
 	return nil
 }
