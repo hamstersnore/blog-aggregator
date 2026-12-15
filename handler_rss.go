@@ -2,12 +2,14 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"encoding/xml"
 	"errors"
 	"fmt"
 	"html"
 	"io"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -202,7 +204,65 @@ func scrapeFeeds(s *state) error {
 		return err
 	}
 	for i := range feedModel.Channel.Item {
-		fmt.Println(feedModel.Channel.Item[i].Title)
+		post := feedModel.Channel.Item[i]
+		now := time.Now()
+		param := database.CreatePostParams{
+			ID:          uuid.New(),
+			CreatedAt:   now,
+			UpdatedAt:   now,
+			Title:       post.Title,
+			Url:         post.Link,
+			Description: post.Description,
+			FeedID:      feed.ID,
+		}
+		publishedAt, err := time.Parse(time.RFC3339, post.PubDate)
+		param.PublishedAt = sql.NullTime{
+			Time:  publishedAt,
+			Valid: err == nil,
+		}
+		err = s.db.CreatePost(ctx, param)
+		if err != nil {
+			fmt.Printf("[ERROR] -> %v\n", err)
+		}
+	}
+	return nil
+}
+
+func handlerBrowse(s *state, cmd command, user database.User) error {
+	limit := 2
+	var err error
+	if len(cmd.arguments) > 1 {
+		return errors.New("Wrong number of arguments")
+	}
+	if len(cmd.arguments) == 1 {
+		limit, err = strconv.Atoi(cmd.arguments[0])
+		if err != nil {
+			return err
+		}
+	}
+	ctx := context.Background()
+
+	feedFollows, err := s.db.GetFeedFollowsForUSer(ctx, user.ID)
+	if err != nil {
+		return err
+	}
+	for i := range feedFollows {
+		posts, err := s.db.GetPostsForUser(
+			context.Background(),
+			database.GetPostsForUserParams{
+				FeedID: feedFollows[i].FeedID,
+				Limit:  int32(limit),
+			})
+		if err != nil {
+			return err
+		}
+		for j := range posts {
+			p := posts[j]
+			fmt.Println("---------------------------------------")
+			fmt.Printf("Title: %s\n", p.Title)
+			fmt.Printf("Description: %s\n", p.Description)
+			fmt.Println("---------------------------------------")
+		}
 	}
 	return nil
 }
