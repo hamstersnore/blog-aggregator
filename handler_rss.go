@@ -67,12 +67,8 @@ func fetchFeed(ctx context.Context, feedUrl string) (*models.RSSFeed, error) {
 	return &rss_feed, nil
 }
 
-func handlerAddFeed(s *state, cmd command) error {
+func handlerAddFeed(s *state, cmd command, user database.User) error {
 	ctx := context.Background()
-	user, err := s.db.GetUser(ctx, s.config.CurrentUserName)
-	if err != nil {
-		return err
-	}
 
 	if len(cmd.arguments) != 2 {
 		return errors.New("Wrong number of arguments")
@@ -101,8 +97,7 @@ func handlerAddFeed(s *state, cmd command) error {
 		name:      "follow",
 		arguments: []string{url},
 	}
-	return handlerFollow(s, new_command)
-	return nil
+	return handlerFollow(s, new_command, user)
 }
 
 func handlerFeeds(s *state, cmd command) error {
@@ -120,13 +115,10 @@ func handlerFeeds(s *state, cmd command) error {
 	return nil
 }
 
-func handlerFollow(s *state, cmd command) error {
+func handlerFollow(s *state, cmd command, user database.User) error {
 	url := cmd.arguments[0]
 	ctx := context.Background()
-	user, err := s.db.GetUser(ctx, s.config.CurrentUserName)
-	if err != nil {
-		return err
-	}
+
 	feed, err := s.db.GetFeedByUrl(ctx, url)
 	if err != nil {
 		return err
@@ -151,11 +143,7 @@ func handlerFollow(s *state, cmd command) error {
 	return nil
 }
 
-func handlerFollowing(s *state, cmd command) error {
-	user, err := s.db.GetUser(context.Background(), s.config.CurrentUserName)
-	if err != nil {
-		return err
-	}
+func handlerFollowing(s *state, cmd command, user database.User) error {
 	result, err := s.db.GetFeedFollowsForUSer(context.Background(), user.ID)
 	if err != nil {
 		return err

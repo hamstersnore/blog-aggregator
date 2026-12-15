@@ -10,7 +10,7 @@ import (
 	"github.com/hamstersnore/blog-aggregator/internal/database"
 )
 
-func handlerLogin(s *state, cmd command) error {
+func handlerLogin(s *state, cmd command, user database.User) error {
 	if len(cmd.arguments) == 0 {
 		return errors.New("No argument provided")
 	}
