@@ -143,6 +143,24 @@ func handlerFollow(s *state, cmd command, user database.User) error {
 	return nil
 }
 
+func handlerUnfollow(s *state, cmd command, user database.User) error {
+	url := cmd.arguments[0]
+	ctx := context.Background()
+
+	feed, err := s.db.GetFeedByUrl(ctx, url)
+	if err != nil {
+		return err
+	}
+
+	param := database.DeleteFeedFollowParams{
+		UserID: user.ID,
+		FeedID: feed.ID,
+	}
+	err = s.db.DeleteFeedFollow(context.Background(), param)
+
+	return err
+}
+
 func handlerFollowing(s *state, cmd command, user database.User) error {
 	result, err := s.db.GetFeedFollowsForUSer(context.Background(), user.ID)
 	if err != nil {
