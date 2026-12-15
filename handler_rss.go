@@ -17,8 +17,23 @@ import (
 )
 
 func handlerAgg(s *state, cmd command) error {
+	if len(cmd.arguments) != 1 {
+		return errors.New("Invalid number of arguments")
+	}
 
-	return getFeedAndPrint(context.Background(), constants.URL_RSS_FEED)
+	fmt.Printf("Collecting feeds every %s\n", cmd.arguments[0])
+	duration, err := time.ParseDuration(cmd.arguments[0])
+	if err != nil {
+		return err
+	}
+
+	ticker := time.NewTicker(duration)
+
+	for range ticker.C {
+		scrapeFeeds(s)
+	}
+
+	return nil
 }
 
 func getFeedAndPrint(context context.Context, url string) error {
@@ -171,6 +186,23 @@ func handlerFollowing(s *state, cmd command, user database.User) error {
 	for i := range result {
 		e := result[i]
 		fmt.Printf("- %s\n", e.FeedName)
+	}
+	return nil
+}
+
+func scrapeFeeds(s *state) error {
+	ctx := context.Background()
+	feed, err := s.db.GetNextFeedToFetch(ctx)
+	if err != nil {
+		return err
+	}
+	err = s.db.MarkFeedFetched(ctx, feed.ID)
+	feedModel, err := fetchFeed(ctx, feed.Url)
+	if err != nil {
+		return err
+	}
+	for i := range feedModel.Channel.Item {
+		fmt.Println(feedModel.Channel.Item[i].Title)
 	}
 	return nil
 }
