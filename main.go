@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"log"
 	"os"
 
 	"github.com/hamstersnore/blog-aggregator/internal/config"
@@ -21,7 +22,7 @@ func main() {
 	dbURL := c.DbUrl
 	db, err := sql.Open("postgres", dbURL)
 	if err != nil {
-		fmt.Printf("Error opening database. Error: %s", err.Error())
+		log.Fatal("Error opening database. Error: %s", err.Error())
 	}
 
 	s := state{}

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"html"
 	"io"
+	"log"
 	"net/http"
 	"strconv"
 	"time"
@@ -32,7 +33,8 @@ func handlerAgg(s *state, cmd command) error {
 	ticker := time.NewTicker(duration)
 
 	for range ticker.C {
-		scrapeFeeds(s)
+		err = scrapeFeeds(s)
+		log.Printf("Error scraping feed -> %v\n", err)
 	}
 
 	return nil
@@ -133,6 +135,9 @@ func handlerFeeds(s *state, cmd command) error {
 }
 
 func handlerFollow(s *state, cmd command, user database.User) error {
+	if len(cmd.arguments) != 1 {
+		errors.New("Invalid number of arguments")
+	}
 	url := cmd.arguments[0]
 	ctx := context.Background()
 
@@ -152,7 +157,7 @@ func handlerFollow(s *state, cmd command, user database.User) error {
 	if err != nil {
 		return err
 	}
-	if len(result) > 1 {
+	if len(result) != 1 {
 		return errors.New("Invalid result on creation")
 	}
 	fmt.Printf("Feed name: %s\n", result[0].FeedName)
@@ -161,6 +166,10 @@ func handlerFollow(s *state, cmd command, user database.User) error {
 }
 
 func handlerUnfollow(s *state, cmd command, user database.User) error {
+	if len(cmd.arguments) != 1 {
+		errors.New("Invalid number of arguments")
+	}
+
 	url := cmd.arguments[0]
 	ctx := context.Background()
 
@@ -199,6 +208,10 @@ func scrapeFeeds(s *state) error {
 		return err
 	}
 	err = s.db.MarkFeedFetched(ctx, feed.ID)
+	if err != nil {
+		return err
+	}
+
 	feedModel, err := fetchFeed(ctx, feed.Url)
 	if err != nil {
 		return err

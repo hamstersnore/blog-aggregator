@@ -7,5 +7,8 @@ CREATE TABLE posts (
     url TEXT NOT NULL UNIQUE,
     description TEXT NOT NULL,
     published_at TIMESTAMPTZ NULL,
-    feed_id UUID NOT NULL REFERENCES feeds(id)
+    feed_id UUID NOT NULL REFERENCES feeds(id) ON DELETE CASCADE
 );
+
+-- +goose Down
+DROP TABLE posts;

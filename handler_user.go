@@ -14,12 +14,8 @@ func handlerLogin(s *state, cmd command, user database.User) error {
 	if len(cmd.arguments) == 0 {
 		return errors.New("No argument provided")
 	}
-	_, err := s.db.GetUser(context.Background(), cmd.arguments[0])
-	if err != nil {
-		return errors.New("User not found")
-	}
 
-	err = s.config.SetUser(cmd.arguments[0])
+	err := s.config.SetUser(cmd.arguments[0])
 	if err != nil {
 		return err
 	}
